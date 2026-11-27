@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DeepFake Video Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+    --text: #f0f0f0;
+    --sub: #e0e0e0;
+    --accent: #4f46e5;
+    --overlay: rgba(0,0,0,0.45);
+}
+
+body.dark {
+    --text: #ffffff;
+    --sub: #d1d5db;
+    --accent: #818cf8;
+    --overlay: rgba(0,0,0,0.7);
+}
+
+* {
+    box-sizing: border-box;
+    transition: all 0.3s ease;
+}
+
+body {
+    margin: 0;
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    background-image:
+        linear-gradient(var(--overlay), var(--overlay)),
+        url('https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=1920&q=80');
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+}
+
+/* ---------- NAVBAR ---------- */
+.navbar {
+    height: 64px;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.logo {
+    font-weight: 600;
+    font-size: 18px;
+    color: var(--accent);
+}
+
+.nav-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.nav-btn {
+    background: rgba(0,0,0,0.25);
+    border: none;
+    color: var(--text);
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 13px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+}
+
+/* ---------- MAIN ---------- */
+.main {
+    min-height: calc(100vh - 64px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+/* ---------- CONTAINER ---------- */
+.container {
+    background: rgba(0,0,0,0.55); /* semi-transparent container */
+    padding: 40px;
+    border-radius: 20px;
+    width: 440px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+/* ---------- TEXT ---------- */
+.container h1 {
+    font-size: 28px;
+    margin-bottom: 12px;
+    color: var(--accent);
+    text-shadow: 0 2px 8px rgba(0,0,0,0.7);
+}
+
+.container p {
+    font-size: 14px;
+    color: var(--sub);
+    margin-bottom: 28px;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.7);
+}
+
+/* ---------- FORM ---------- */
+input[type="file"] {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    margin-bottom: 16px;
+    cursor: pointer;
+}
+
+button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 12px;
+    width: 100%;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.3s;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+}
+
+button:hover {
+    background: #4338ca;
+}
+
+/* ---------- VIDEO ---------- */
+.video-preview {
+    width: 100%;
+    margin-top: 15px;
+    border-radius: 14px;
+    display: none;
+}
+
+/* ---------- SPINNER ---------- */
+.spinner {
+    display: none;
+    margin-top: 20px;
+}
+
+.spinner div {
+    width: 10px;
+    height: 10px;
+    margin: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+    animation: bounce 0.6s infinite alternate;
+}
+
+@keyframes bounce {
+    to { transform: translateY(-8px); opacity: 0.4; }
+}
+
+/* ---------- RESULT ---------- */
+.result {
+    margin-top: 26px;
+    font-size: 18px;
+    font-weight: 600;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+}
+
+.real { color: #22c55e; }
+.fake { color: #ef4444; }
+
+.score {
+    font-size: 14px;
+    margin-top: 8px;
+    color: var(--sub);
+}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+    <div class="logo">DeepFake Video Detection</div>
+    <div class="nav-actions">
+        <button class="nav-btn" onclick="window.location.href='http://127.0.0.1:5000/'">⬅ Home</button>
+        <button class="nav-btn" onclick="toggleDark()">🌙 Mode</button>
+    </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+    <div class="container">
+        <h1>DeepFake Video Detection</h1>
+        <p>Upload a video to determine whether it is real or AI-generated.</p>
+
+        <form id="uploadForm" method="POST" enctype="multipart/form-data">
+            <input type="file" id="fileInput" name="file" accept="video/*" required>
+            <video id="videoPreview" class="video-preview" controls></video>
+            <button type="submit">Analyze Video</button>
+        </form>
+
+        <div class="spinner" id="spinner">
+            <div></div><div></div><div></div>
+            <p style="font-size:13px;color:var(--sub)">Analyzing video...</p>
+        </div>
+
+        {% if result %}
+        <div class="result">
+            {% if result == 'REAL' %}
+                <span class="real">✅ The video is REAL</span>
+            {% elif result == 'FAKE' %}
+                <span class="fake">🚨 The video is FAKE</span>
+            {% else %}
+                <span>{{ result }}</span>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+/* DARK MODE */
+function toggleDark() {
+    document.body.classList.toggle("dark");
+}
+
+/* VIDEO PREVIEW & RESET RESULT */
+const videoInput = document.getElementById("fileInput");
+const videoPreview = document.getElementById("videoPreview");
+
+videoInput.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+
+    // Update video preview
+    if (file) {
+        videoPreview.src = URL.createObjectURL(file);
+        videoPreview.style.display = "block";
+    } else {
+        videoPreview.style.display = "none";
+    }
+
+    // Remove previous result
+    const existingResult = document.querySelector(".result");
+    if (existingResult) existingResult.remove();
+});
+
+/* SHOW SPINNER ON SUBMIT */
+const form = document.getElementById("uploadForm");
+const spinner = document.getElementById("spinner");
+
+form.addEventListener("submit", () => {
+    spinner.style.display = "block";
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,84 @@
+.venv/
+# Python runtime and tooling
+.venv/
+**/.venv/
+venv/
+**/venv/
+env/
+**/env/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Django local state
+db.sqlite3
+*.sqlite3
+media/
+**/uploads/
+home_app/
+**/home_app/
+**/tmp/
+**/temp/
+**/cache/
+staticfiles/
+
+# Datasets and generated training/inference output
+**/dataset/
+**/datasets/
+**/data/
+**/LA/
+**/ASVspoof2019*/
+**/processed_face/
+**/outputs/
+**/checkpoints/
+**/plots/
+**/training_curves*.png
+**/accuracy_curve.png
+**/loss_curve.png
+
+# Model weights and generated feature data
+*.pth
+*.pt
+*.h5
+*.ckpt
+*.onnx
+*.npy
+*.npz
+*.pkl
+*.pickle
+*.joblib
+
+# Audio, video, and archive files
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.aac
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.zip
+*.7z
+*.rar
+*.tar
+*.gz
+*.bz2
+*.xz
+*.pdf
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs and operating-system files
+*.log
+Thumbs.db
+Desktop.ini

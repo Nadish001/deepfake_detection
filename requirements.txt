@@ -1,0 +1,12 @@
+Django>=5.2,<7.0
+numpy
+torch>=2.0,<3
+librosa>=0.10,<1.1
+soundfile
+transformers>=4.45,<5
+tensorflow>=2.12,<2.16; python_version < "3.12"
+keras>=2.12,<3; python_version < "3.12"
+opencv-python
+vit-keras; python_version < "3.12"
+tqdm
+gunicorn>=23,<24; platform_system == "Linux"
