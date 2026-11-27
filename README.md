@@ -66,15 +66,44 @@ console before creating the instance.
    80, and 443 in its Oracle network security rules. Ubuntu 22.04's Python 3.10
    supports the full requirements. Configure a DNS name to point to the VM;
    Let's Encrypt needs a public domain name for the HTTPS certificate.
-2. Configure a **read-only GitHub deploy key** for the VM in the private
-   repository's Settings → Deploy keys, then clone the code as the `ubuntu`
-   user:
+2. Connect to the VM over SSH. Install Git, then make a **read-only GitHub
+   deploy key** on the VM:
+
+   ```bash
+   sudo apt update
+   sudo apt install -y git
+   mkdir -p ~/.ssh
+   chmod 700 ~/.ssh
+   ssh-keygen -t ed25519 -N "" -C "deepfake-vm-read-only" \
+     -f ~/.ssh/deepfake_github
+   cat ~/.ssh/deepfake_github.pub
+   ```
+
+   Copy the displayed public key (the `.pub` file) into the private GitHub
+   repository's Settings → Deploy keys. Leave **Allow write access** unchecked.
+   Never copy or share the private key (`~/.ssh/deepfake_github`). Configure
+   SSH to use this key:
+
+   ```bash
+   cat >> ~/.ssh/config <<'EOF'
+   Host github-deepfake
+     HostName github.com
+     User git
+     IdentityFile /home/ubuntu/.ssh/deepfake_github
+     IdentitiesOnly yes
+   EOF
+   chmod 600 ~/.ssh/config
+   ssh -T git@github-deepfake
+   ```
+
+   On first connection, check the displayed GitHub host fingerprint against
+   GitHub's published SSH fingerprints before accepting it. Then clone:
 
    ```bash
    sudo mkdir -p /opt/deepfake-detection
    sudo chown ubuntu:www-data /opt/deepfake-detection
-   sudo -u ubuntu git clone \
-     git@github.com:Nadish001/deepfake_detection.git \
+   git clone \
+     git@github-deepfake:Nadish001/deepfake_detection.git \
      /opt/deepfake-detection
    ```
 
@@ -100,9 +129,9 @@ console before creating the instance.
      /opt/deepfake-detection/audio-deepfake-detection/model/best_threshold.npy
    sudo install -D -o ubuntu -g www-data -m 640 /tmp/fusion_model.h5 \
      "/opt/deepfake-detection/deep 1st code and out/fusion_model.h5"
-   sudo rm /tmp/cnn_ast_final.pth /tmp/best_threshold.npy /tmp/fusion_model.h5
    cd /opt/deepfake-detection
    bash deploy/oracle/check-models.sh
+   sudo rm /tmp/cnn_ast_final.pth /tmp/best_threshold.npy /tmp/fusion_model.h5
    ```
 
    The systemd service runs the same model check before every start. Do not copy
