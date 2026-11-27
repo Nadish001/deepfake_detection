@@ -66,16 +66,47 @@ console before creating the instance.
    80, and 443 in its Oracle network security rules. Ubuntu 22.04's Python 3.10
    supports the full requirements. Configure a DNS name to point to the VM;
    Let's Encrypt needs a public domain name for the HTTPS certificate.
-2. Copy the project to `/opt/deepfake-detection`, including
-   `audio-deepfake-detection/model/cnn_ast_final.pth`,
-   `audio-deepfake-detection/model/best_threshold.npy`, and
-   `deep 1st code and out/fusion_model.h5`. Do not copy the dataset, old
-   uploads, plots, or `.venv`. Ensure the `ubuntu` account can write to the
-   project directory so it can store new uploads:
+2. Configure a **read-only GitHub deploy key** for the VM in the private
+   repository's Settings → Deploy keys, then clone the code as the `ubuntu`
+   user:
 
    ```bash
-   sudo chown -R ubuntu:www-data /opt/deepfake-detection
+   sudo mkdir -p /opt/deepfake-detection
+   sudo chown ubuntu:www-data /opt/deepfake-detection
+   sudo -u ubuntu git clone \
+     git@github.com:Nadish001/deepfake_detection.git \
+     /opt/deepfake-detection
    ```
+
+   Model weights are intentionally excluded from GitHub; the video model is
+   about 1.14 GB and exceeds GitHub's regular file-size limit. Copy the three
+   trained model files from your local project to the VM over SSH. From
+   PowerShell in your local project directory, replace `<VM_IP>` with the VM's
+   public IP:
+
+   ```powershell
+   scp ".\audio-deepfake-detection\model\cnn_ast_final.pth" ubuntu@<VM_IP>:/tmp/cnn_ast_final.pth
+   scp ".\audio-deepfake-detection\model\best_threshold.npy" ubuntu@<VM_IP>:/tmp/best_threshold.npy
+   scp ".\deep 1st code and out\fusion_model.h5" ubuntu@<VM_IP>:/tmp/fusion_model.h5
+   ```
+
+   On the VM, install them in the expected locations with restricted
+   permissions, then verify their hashes:
+
+   ```bash
+   sudo install -D -o ubuntu -g www-data -m 640 /tmp/cnn_ast_final.pth \
+     /opt/deepfake-detection/audio-deepfake-detection/model/cnn_ast_final.pth
+   sudo install -D -o ubuntu -g www-data -m 640 /tmp/best_threshold.npy \
+     /opt/deepfake-detection/audio-deepfake-detection/model/best_threshold.npy
+   sudo install -D -o ubuntu -g www-data -m 640 /tmp/fusion_model.h5 \
+     "/opt/deepfake-detection/deep 1st code and out/fusion_model.h5"
+   sudo rm /tmp/cnn_ast_final.pth /tmp/best_threshold.npy /tmp/fusion_model.h5
+   cd /opt/deepfake-detection
+   bash deploy/oracle/check-models.sh
+   ```
+
+   The systemd service runs the same model check before every start. Do not copy
+   the dataset, old uploads, plots, or `.venv`.
 3. Install Python, Nginx, and the OS libraries needed by OpenCV and audio:
 
    ```bash
